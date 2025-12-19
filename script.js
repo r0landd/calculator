@@ -57,13 +57,15 @@ const clearEntry = () => {
 
 const numberClicked = key => {
   if (!operator) {
-    operand1 =
+    if (key.textContent == '.' && operand1.includes('.')) return
+    else operand1 =
       (!operand1 || (operand1 == '0' && key.textContent != '.'))
       ? key.textContent
       : operand1 + key.textContent
   }
   if (operator) {
-    operand2 =
+    if (key.textContent == '.' && operand2.includes('.')) return
+    else operand2 =
       (!operand2 || (operand2 == '0' && key.textContent != '.'))
       ? key.textContent
       : operand2 + key.textContent
@@ -106,7 +108,11 @@ document.querySelectorAll('.key').forEach(key => key.addEventListener('mousedown
       clearEntry()
     break
     case 'calculate':
-      calculate()
+      if (!operand2) return
+      operand1 = result
+      operator = undefined
+      operand2 = undefined
+      result = undefined
     break
     case 'operator':
       operatorClicked(key)
