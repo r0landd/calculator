@@ -24,7 +24,7 @@ const calculate = (operand1, operand2) => {
     break
   }
 
-  return result
+  return '' + result
 }
 
 const clear = () => {
@@ -57,10 +57,16 @@ const clearEntry = () => {
 
 const numberClicked = key => {
   if (!operator) {
-    operand1 = operand1 ? operand1 + key.textContent : key.textContent
+    operand1 =
+      (!operand1 || (operand1 == '0' && key.textContent != '.'))
+      ? key.textContent
+      : operand1 + key.textContent
   }
   if (operator) {
-    operand2 = operand2 ? operand2 + key.textContent : key.textContent
+    operand2 =
+      (!operand2 || (operand2 == '0' && key.textContent != '.'))
+      ? key.textContent
+      : operand2 + key.textContent
     result = calculate(operand1, operand2)
   }
 }
@@ -110,6 +116,7 @@ document.querySelectorAll('.key').forEach(key => key.addEventListener('mousedown
   console.log(`operand1: ${operand1}`)
   console.log(`operator: ${operator}`)
   console.log(`operand2: ${operand2}`)
+  console.log(`result: ${result}`)
   updateInput()
   updateResultField()
 }))
