@@ -1,98 +1,168 @@
+const updateLastItemOfArray = (array, newValue) => {
+  if (array.length == 0) throw new Error ('nothing to update')
+  else return array[array.length - 1] = newValue
+}
+
 const inputField = document.querySelector('#input')
 const resultField = document.querySelector('#result')
 
-let operand1
-let operator
-let operand2
-let result
+let expression = []
 
-const calculate = (operand1, operand2) => {
+const getLastPartOfExpression = () => {
+  return expression[expression.length - 1]
+}
+
+const updateLastPartOfExpression = newValue => {
+  updateLastItemOfArray(expression, newValue)
+}
+
+let result = ''
+
+const isExpressionEmpty = () => expression.length == 0
+
+const isLastPartOfExpressionAnOperand = () => {
+  return expression.length % 2 != 0
+}
+
+const calculateBinary = (leftSide, operator, rightSide) => {
   let result
 
   switch (operator) {
     case '÷':
-      result = +operand1 / +operand2
+      result = +leftSide / +rightSide
     break
     case '×':
-      result = +operand1 * +operand2
+      result = +leftSide * +rightSide
     break
     case '-':
-      result = +operand1 - +operand2
+      result = +leftSide - +rightSide
     break
     case '+':
-      result = +operand1 + +operand2
+      result = +leftSide + +rightSide
     break
   }
 
   return '' + result
 }
 
+const calculateExpression = () => {
+  // debugger
+  // console.log('calculating something')
+  // expression is a 3 or more items long array, particularly
+  // array's length is an odd number
+  let expressionClone = [...expression]
+  // console.log(`expressionClone: ${expressionClone}`)
+  let noFirstPriorityOperatorsInExpression = false
+
+  const getModifiedExpressionClone = i => [
+    ...expressionClone.slice(0, i - 1),
+    calculateBinary(...expressionClone.slice(i - 1, i + 2)),
+    ...expressionClone.slice(i + 2)
+  ]
+
+  while (expressionClone.length > 3) {
+
+    for (let i = 1; i < expressionClone.length; i = i + 2) {
+      if (!noFirstPriorityOperatorsInExpression) {
+        if (expressionClone[i] == '÷' || expressionClone[i] == '×') {
+          expressionClone = getModifiedExpressionClone(i)
+          break
+        }
+        if (i == expressionClone.length - 2) noFirstPriorityOperatorsInExpression = true
+      } else {
+        expressionClone = getModifiedExpressionClone(i)
+        break
+      }
+    }
+  
+  }
+
+  /*
+  console.log(`calculateBinary(...expressionClone): ${
+    calculateBinary(...expressionClone)
+  }`)
+  */
+  return calculateBinary(...expressionClone)
+}
+
+
+
+const updateResult = () => {
+  if (
+    expression.length < 2
+    || !isLastPartOfExpressionAnOperand()
+  ) {
+    result = ''
+    return
+  }
+
+  result = calculateExpression()
+}
+
+
+const numberClicked = key => {
+  const clickedKey = key.textContent
+  const lastPartOfExpression = getLastPartOfExpression()
+  if (
+    lastPartOfExpression
+    && clickedKey == '.'
+    && lastPartOfExpression.includes('.')
+  ) return
+
+  if (isLastPartOfExpressionAnOperand()) {
+    updateLastPartOfExpression(
+      lastPartOfExpression + clickedKey
+    )
+  } else {
+    expression.push(clickedKey)
+  }
+}   
+
+
+const operatorClicked = key => {
+  if (isLastPartOfExpressionAnOperand()) {
+    expression.push(key.textContent)
+  } else {
+    updateLastPartOfExpression(key.textContent)
+  }
+}
+
+
 const clear = () => {
-  operand1 = undefined
-  operator = undefined
-  operand2 = undefined
-  result = undefined
+  expression = []
+  result = ''
+}
+
+const deleteLastPartOfExpression = () => {
+  expression.pop()
 }
 
 const clearEntry = () => {
-  if (operand2) {
-    if (operand2.length == 1) {
-      operand2 = undefined
-      result = ''
-    } else {
-      operand2 = operand2.slice(0, -1)
-      result = calculate(operand1, operand2)
-    }
-    return
-  }
-  if (operand1 && operator) {
-    operator = undefined
-    return
-  }
-  if (inputField.textContent != '') {
-    operand1 = operand1.slice(0, -1)
-    return
-  }
-}
+  if (isExpressionEmpty()) return
 
-const numberClicked = key => {
-  if (!operator) {
-    if (key.textContent == '.' && operand1.includes('.')) return
-    else operand1 =
-      (!operand1 || (operand1 == '0' && key.textContent != '.'))
-      ? key.textContent
-      : operand1 + key.textContent
-  }
-  if (operator) {
-    if (key.textContent == '.' && operand2.includes('.')) return
-    else operand2 =
-      (!operand2 || (operand2 == '0' && key.textContent != '.'))
-      ? key.textContent
-      : operand2 + key.textContent
-    result = calculate(operand1, operand2)
+  if (getLastPartOfExpression().length == 1) {
+    deleteLastPartOfExpression()
+    // console.log('last part of expression has been deleted')
+  } else {
+    updateLastPartOfExpression(
+      getLastPartOfExpression().slice(0, -1)
+    )
   }
 }
 
 const updateInput = () => {
-  inputField.textContent =
-    (operand1 ? operand1 : '') +
-    (operator ? operator : '') +
-    (operand2 ? operand2 : '')
+  let result = ''
+
+  for (const part of expression) {
+    result += part
+  }
+
+  inputField.textContent = result
 }
 
 const updateResultField = () => {
   resultField.textContent =
-    (result ? '=' + result : '')
-}
-
-const operatorClicked = key => {
-  if (operand1 && !operand2) {
-    operator = key.textContent
-  }
-
-  if (!operand1) {
-    console.log('type in a number first')
-  }
+    (result ? result : '')
 }
 
 document.querySelectorAll('.key').forEach(key => key.addEventListener('mousedown', () => {
@@ -108,21 +178,21 @@ document.querySelectorAll('.key').forEach(key => key.addEventListener('mousedown
       clearEntry()
     break
     case 'calculate':
-      if (!operand2) return
-      operand1 = result
-      operator = undefined
-      operand2 = undefined
-      result = undefined
+      if (
+        !isLastPartOfExpressionAnOperand
+        || expression.length == 1
+      ) return
+      expression = [result]
     break
     case 'operator':
       operatorClicked(key)
     break
   }
   
-  console.log(`operand1: ${operand1}`)
-  console.log(`operator: ${operator}`)
-  console.log(`operand2: ${operand2}`)
-  console.log(`result: ${result}`)
+  updateResult()
   updateInput()
   updateResultField()
+  // console.clear()
+  console.log(`expression: ${expression}`)
+  console.log(`result: ${result}`)
 }))
